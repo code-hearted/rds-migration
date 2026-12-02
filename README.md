@@ -5,6 +5,8 @@
   </picture>
 </p>
 
+# MariaDB on EC2 → Amazon RDS for MySQL  
+  
 Move a self-managed database to a managed one: Terraform builds the target, `mysqldump` moves the data, Amazon CloudWatch monitors the result.
 
 ![Architecture](architecture/architecture-diagram.png)
