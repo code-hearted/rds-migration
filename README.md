@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/github-rds-migration-banner.png">
-    <img src=".github/github-rds-migration-banner.png" alt="Database migration: MariaDB on EC2 to Amazon RDS for MySQL" width="600">
+    <img src=".github/github-rds-migration-banner.png" alt="Database migration: MariaDB on EC2 to Amazon RDS for MySQL">
   </picture>
 </p>
 
