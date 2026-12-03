@@ -6,17 +6,17 @@ set -euo pipefail
 
 # --- Settings (same as migrate-mariadb-to-rds.sh) -------------------------------------------
 REGION="eu-west-2"
-PREFIX="/rds-migration/db"
+PREFIX="/rds-migration"                     # Parameter Store path
+RDS_ID="rds-migration-mysql"                # RDS instance identifier
 DB="appdb"
 CA="/etc/pki/rds/global-bundle.pem"
 ROUNDS=150                                  # each round takes about 2 seconds
 
-# --- Read the RDS connection details from Parameter Store --------------------
-ENDPOINT=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/endpoint" \
-  --query Parameter.Value --output text)
-USERNAME=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/username" \
-  --query Parameter.Value --output text)
-PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/password" \
+# --- Find RDS and read its master password --------------------------------
+RDS_INFO=$(aws rds describe-db-instances --region "$REGION" --db-instance-identifier "$RDS_ID" \
+  --query 'DBInstances[0].[Endpoint.Address,MasterUsername]' --output text)
+read -r ENDPOINT USERNAME <<< "$RDS_INFO"
+PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/rds/master-password" \
   --with-decryption --query Parameter.Value --output text)
 
 # Writes go to a separate table, so verify-migration.sh results are not affected.

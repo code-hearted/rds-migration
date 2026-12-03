@@ -33,9 +33,31 @@ aws ec2 describe-instance-types --region eu-west-2 \
 | **Total** | **$28.80** (about $0.04 an hour) |
 
 Prices change; check them with the steps below.
-  
 
-## Staying free  
+## Check the figures with the AWS Pricing Calculator
+
+The calculator doesn't apply the Free Tier, so it shows the full price.
+
+1. Open [calculator.aws](https://calculator.aws/) → **Create estimate**.
+2. **Amazon RDS for MySQL** → **Configure**:
+   - Region: **Europe (London)**
+   - Nodes: **1**, instance type: **db.t4g.micro**, utilisation: **100%**
+   - Deployment: **Single-AZ**, pricing model: **On-Demand**
+   - Storage: **General Purpose SSD (gp3)**, **20 GB**
+   - Database Insights, RDS Proxy and RDS Extended Support: **No** (MySQL 8.4 is in standard support)
+   - Backup storage: **0 GB** (free up to the size of the database storage)
+   - **Save and add service**
+3. **Amazon EC2** → **Configure**:
+   - Region: **Europe (London)**, operating system: **Linux**
+   - Workload: **constant usage**, **1** instance, **t3.micro**
+   - Pricing strategy: **On-Demand** (not a Savings Plan)
+   - EBS: **General Purpose SSD (gp3)**, **8 GB**
+   - **Save and add service**
+4. **Amazon Virtual Private Cloud (VPC)** → **Configure** → in-use public IPv4 addresses: **1**.
+5. Skip CloudWatch, Parameter Store and SNS: this project stays within their free tiers, and the calculator would count them at full price.
+6. **View summary** to see the monthly total. **Save**, then **Share** → **Agree and continue** gives a public link.
+
+## Staying free
 
 - One session at a time, then `terraform destroy`: allowances are monthly and cover your whole account.
 - Leave `db_multi_az` off, `db_allocated_storage` at 20 and the instance classes small.

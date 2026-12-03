@@ -1,12 +1,12 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/github-rds-migration-banner.png">
-    <img src=".github/github-rds-migration-banner.png" alt="Database migration: MariaDB on EC2 to Amazon RDS for MySQL">
+    <source media="(prefers-color-scheme: dark)" srcset="architecture/banner-dark.png">
+    <img src="architecture/banner-light.png" alt="Database migration: MariaDB on EC2 to Amazon RDS for MySQL" width="600">
   </picture>
 </p>
 
-# MariaDB on EC2 → Amazon RDS for MySQL  
-  
+# MariaDB on EC2 → Amazon RDS for MySQL
+
 Move a self-managed database to a managed one: Terraform builds the target, `mysqldump` moves the data, Amazon CloudWatch monitors the result.
 
 ![Architecture](architecture/architecture-diagram.png)
@@ -29,7 +29,7 @@ Migrates data from a local MariaDB database on EC2 to Amazon RDS for MySQL, with
 
 ### Architecture
 
-1. Terraform builds the VPC, the EC2 source host and RDS for MySQL 8.4 in private subnets, and stores the connection details in Parameter Store (such as `/rds-migration/db/endpoint`).
+1. Terraform builds the VPC, the EC2 source host and RDS for MySQL 8.4 in private subnets, and stores the master password in Parameter Store (`/rds-migration/rds/master-password`).
 2. First boot builds a stand-in for the existing server. It installs MariaDB, loads the sample `appdb` and starts a web page that reads its database host from Parameter Store on every request.
 3. Over Session Manager, `mysqldump` copies `appdb` to RDS over TLS; a row count check compares the two.
 4. Changing one parameter, `/rds-migration/app/db-host`, from `127.0.0.1` to the RDS endpoint points the web page at RDS. Setting it back to `127.0.0.1` rolls back.
@@ -92,7 +92,7 @@ terraform plan -out tfplan                     # review what will be created
 terraform apply tfplan
 ```
 
-Creates 40 resources in 10–15 minutes, mostly RDS. If you set `alarm_email`, confirm the AWS email or alarm emails won't arrive.
+Creates 36 resources in 10–15 minutes, mostly RDS. If you set `alarm_email`, confirm the AWS email or alarm emails won't arrive.
 
 ## Deployment validation
 
@@ -110,7 +110,7 @@ aws ssm describe-instance-information --region eu-west-2 \
 
 aws ssm get-parameters-by-path --region eu-west-2 --path /rds-migration --recursive \
   --query 'Parameters[].[Name,Type]' --output table
-# 8 parameters; the two passwords are SecureString
+# 4 parameters: app/db-host, app/db-user, app/db-password, rds/master-password (the passwords are SecureString)
 
 aws cloudwatch describe-alarms --region eu-west-2 --alarm-name-prefix rds-migration-rds- \
   --query 'MetricAlarms[].[AlarmName,StateValue]' --output table
@@ -183,7 +183,7 @@ Full walkthrough with checks, rollback, a load generator, alarm response, passwo
 
 ```bash
 cd infra/terraform
-terraform destroy                              # "Destroy complete! Resources: 40 destroyed."
+terraform destroy                              # "Destroy complete! Resources: 36 destroyed."
 ```
 
 Snapshots, restored instances and how to check nothing is left: [deployment guide, clean up](docs/deployment.md#5-clean-up).

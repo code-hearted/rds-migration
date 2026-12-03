@@ -5,7 +5,8 @@ set -euo pipefail
 
 # --- Settings (change REGION if you deployed elsewhere) ---------------------
 REGION="eu-west-2"
-PREFIX="/rds-migration/db"                  # Parameter Store path
+PREFIX="/rds-migration"                     # Parameter Store path
+RDS_ID="rds-migration-mysql"                # RDS instance identifier
 DB="appdb"
 CA="/etc/pki/rds/global-bundle.pem"         # RDS certificate bundle
 DUMP="/var/tmp/appdb.sql"
@@ -15,19 +16,20 @@ echo "1. Dumping $DB from MariaDB to $DUMP"
 mysqldump --databases "$DB" --single-transaction --routines --triggers > "$DUMP"
 
 # --- 2. Make the dump MySQL-compatible ---------------------------------------
-# Newer MariaDB adds a first line MySQL can't read, and RDS doesn't allow
+# Newer MariaDB adds a sandbox-mode first line that MySQL clients can't read, and RDS doesn't allow
 # DEFINER clauses (they need the SUPER privilege), so remove both.
 echo "2. Fixing the dump for MySQL"
 sed -i '1{/999999/d}' "$DUMP"
 sed -i 's/DEFINER=`[^`]*`@`[^`]*`//g' "$DUMP"
 
-# --- 3. Read the RDS connection details from Parameter Store -----------------
-echo "3. Reading connection details from Parameter Store"
-ENDPOINT=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/endpoint" \
-  --query Parameter.Value --output text)
-USERNAME=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/username" \
-  --query Parameter.Value --output text)
-PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/password" \
+# --- 3. Find RDS and read its master password --------------------------------
+# The endpoint and master username come from the RDS API; only the password
+# is stored, as a SecureString in Parameter Store.
+echo "3. Looking up $RDS_ID and reading its master password"
+RDS_INFO=$(aws rds describe-db-instances --region "$REGION" --db-instance-identifier "$RDS_ID" \
+  --query 'DBInstances[0].[Endpoint.Address,MasterUsername]' --output text)
+read -r ENDPOINT USERNAME <<< "$RDS_INFO"
+PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/rds/master-password" \
   --with-decryption --query Parameter.Value --output text)
 
 # --- 4. Import into RDS over TLS ---------------------------------------------
@@ -40,7 +42,7 @@ MYSQL_PWD="$PASSWORD" mysql --host="$ENDPOINT" --user="$USERNAME" \
 # Same name and password as on the source, so the cutover only has to change
 # the host. Users aren't part of the dump, so this is done separately.
 echo "5. Creating appuser on RDS"
-APP_PASSWORD=$(aws ssm get-parameter --region "$REGION" --name /rds-migration/app/db-password \
+APP_PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "$PREFIX/app/db-password" \
   --with-decryption --query Parameter.Value --output text)
 MYSQL_PWD="$PASSWORD" mysql --host="$ENDPOINT" --user="$USERNAME" \
   --ssl-ca="$CA" --ssl-verify-server-cert <<SQL
