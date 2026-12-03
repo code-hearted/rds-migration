@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and adjust. terraform.tfvars is git-ignored.
+
+region  = "eu-west-2"
+project = "rds-migration"
+
+# Receive alarm notifications (confirm the subscription email AWS sends you).
+# alarm_email = "you@example.com"
+
+# Production-like settings (not Free Tier):
+# db_multi_az            = true
+# db_deletion_protection = true
+# db_instance_class      = "db.t4g.small"
