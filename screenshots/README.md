@@ -2,8 +2,6 @@
 
 Evidence for each step, numbered in the order they were taken. Files with the same number belong to the same step. The 📸 markers in the [deployment guide](../docs/deployment.md) show when each one is taken.
 
-Fully redacted: the AWS account ID, the IAM user name and Session Manager session ID, and the browser profile picture. Partly redacted (the prefix is kept, so you can still see what it is): the RDS endpoint's unique part and resource IDs (VPC, subnets, security groups, internet gateway, EC2 instance, DB resource ID, and the random suffixes on the IAM role, instance profile and parameter group).
-
 | File | Step | Shows |
 |---|---|---|
 | `01-terraform-apply.png` | 1. Provision | End of `terraform apply`: *Apply complete! Resources: 36 added* |
