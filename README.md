@@ -184,7 +184,7 @@ cd infra/terraform
 terraform destroy                              # "Destroy complete! Resources: 36 destroyed."
 ```
 
-Snapshots, restored instances and how to check nothing is left: [deployment guide, clean up](docs/deployment.md#5-clean-up).
+This also removes a restored copy if you made one. Snapshots and how to check nothing is left: [deployment guide, clean up](docs/deployment.md#5-clean-up).
 
 ## Repository layout
 
